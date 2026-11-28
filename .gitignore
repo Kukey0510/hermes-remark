@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# 数据与凭据：永远不进仓库
+*.db
+*.db-wal
+*.db-shm
+tokens.json
+tls/
+*.pem
+*.key
+
+# Android
+.gradle/
+build/
+local.properties
+*.apk
+*.keystore
+*.jks
+
+# 编辑器
+.idea/
+.vscode/
+.DS_Store
