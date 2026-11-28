@@ -55,6 +55,37 @@ APK 由 GitHub Actions 出（`workflow_dispatch` → Release），手机浏览�
 3. 手机端不提供新建/编辑入口——权限模型就是「Hermes 写、手机读 + 删」。
 4. 不写死 IP / token / 路径；不新增文档之外的依赖。
 
+## 真机验收清单（每次出包后照这个走）
+
+1. 首启向导填地址 + token → 点「测试连接」返回成功
+2. 列表能拉到服务器数据，待办 / 便签两个 Tab 分组正确
+3. 长按删除 → 二次确认 → 服务器再 GET 已不含这条
+4. 断网打开 App → 显示本地缓存 + 「离线」提示
+5. 关掉 App 等 15 分钟周期同步 → 服务器新加的事项自动出现
+6. 造一条 2 分钟后的待办 → 灭屏 → 到点弹系统通知（T-003 后）
+7. 第二台手机装同一 APK → A 删一条，B 下次同步也消失
+
+## 出包（GitHub Actions）
+
+```bash
+gh workflow run android.yml --ref main -R Kukey0510/hermes-remark
+gh release view apk-r<N> -R Kukey0510/hermes-remark --json assets   # 产物是 app-debug.apk
+```
+
+手动机，不 push 触发（省 Actions 额度）。仓库已公开，公开库 Actions 免费不限量。
+
+## Hermes 侧改数据
+
+服务器上 `~/.hermes/scripts/remark.py`（软链到 `~/.local/bin/remark`）：
+
+```bash
+remark add "交电费" --due "2026-11-30 09:00"
+remark add "随手记" --note --body "正文"
+remark list / remark done 1 / remark edit 1 --due "..." / remark rm 1
+```
+
+凭据从 `~/.hermes/data/hermes_remark/tokens.json` 的 `admin` 读，走本机 9443 + 一张私有 CA 校验。
+
 ## 给接手的 AI 的一句话
 
 > 读 `docs/design.md` 和 `docs/api.md`，然后按 `docs/tasks/T-001-server.md` 把服务端写出来，pytest 真跑，把原始输出贴回来；不要部署、不要改契约。
