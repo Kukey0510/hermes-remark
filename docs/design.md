@@ -89,7 +89,10 @@ SCOPES = {
 
 ## 4. Android 端架构
 
-技术栈：Kotlin / Jetpack Compose / Room / OkHttp / WorkManager / AlarmManager。`minSdk 26`、`targetSdk 34`、`compileSdk 34`。
+技术栈：Kotlin / Jetpack Compose / Room / OkHttp / WorkManager / AlarmManager。`minSdk 31`、`targetSdk 36`、`compileSdk 36`。
+
+> 两台目标机已确认：ZTE = **Android 12（API 31）**，Redmi = **Android 16（API 36）**（2026-11-28 用户报）。因此可以砍掉所有低版本分支：`minSdk 31` 起步。
+> Android 16 强制全屏边到边（不可关闭），Compose 必须用 `WindowInsets` 处理安全区，别让内容压到状态栏/导航条下面。
 
 ```
 app/
@@ -125,7 +128,9 @@ app/
 - 过了 30 分钟以上未触发的到期项不补跳（避免开机后一次性弹一堆）
 - `BOOT_COMPLETED` → 重排全部
 - 通知渠道 `reminders`（IMPORTANCE_HIGH），点通知进详情
-- 权限：Android 13+ 运行时申请 `POST_NOTIFICATIONS`；Android 12+ 检查 `canScheduleExactAlarms()`，不可用则退化为 `setAndAllowWhileIdle` 并在设置页提示一句
+- 权限：两台机分别是 Android 12 与 Android 16，**都要**运行时申请 `POST_NOTIFICATIONS`（13+ 才有，属于两端都要处理的正常路径）
+- 精准闹钟：**用 `USE_EXACT_ALARM`**（自用侧载，不发布 Play，不受其政策限制）→ 安装即授权、无需用户去设置里找开关；同时声明 `SCHEDULE_EXACT_ALARM` 作为回退，并在设置页提供「去开启精准提醒」入口
+  - 理由：Android 14+ 对 `SCHEDULE_EXACT_ALARM` 默认**不授予**，用户必须手动开；Redmi 是 Android 16，走那条路会在第一次用时就卡住
 - 通知内容：标题 + 正文前 60 字，不带服务器地址/token
 
 ## 5. 同步与冲突
@@ -177,6 +182,7 @@ Android（T-002/T-003）：
 
 ## 10. 已知未知（实现时按最保守处理）
 
-- ZTE 机型的 Android 版本未确认 → 按 `minSdk 26` 写，运行时再判断版本分支
-- 国产 ROM 后台策略未知 → WorkManager 用 `ExistingPeriodicWorkPolicy.KEEP`，并在设置页给一句「若不同步，请在系统设置里允许自启动」
+- ~~ZTE 机型的 Android 版本未确认~~ → **已确认（2026-11-28 用户报）：ZTE = Android 12，Redmi = Android 16**，故 `minSdk 31` / `targetSdk 36`
+- 国产 ROM 后台策略未知（ZTE 的 MyOS / 小米的 HyperOS）→ WorkManager 用 `ExistingPeriodicWorkPolicy.KEEP`，并在设置页给一句「若不同步，请在系统设置里允许自启动」
 - 服务器公网带宽有限 → 同步只拉增量，单次上限 500 条
+- 装机方式未验：ZTE 装第三方 APK 是否需要额外开关（装之前先允许「未知来源」）

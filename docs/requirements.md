@@ -149,8 +149,8 @@
 ## 还没验证的项
 
 - ZTE 装第三方 APK 有没有额外限制（要先允许「未知来源」）
-- Android 版本号（决定 compileSdk 与通知权限模型；Android 13+ 要运行时申请 `POST_NOTIFICATIONS`）
-- 精准闹钟权限（Android 12+ 要 `SCHEDULE_EXACT_ALARM`，否则到点可能延迟）
+- ~~Android 版本号~~ **已确认（2026-11-28 用户报）：ZTE = Android 12，Redmi = Android 16** → `minSdk 31` / `targetSdk 36`
+- 精准闹钟：Android 14+ 对 `SCHEDULE_EXACT_ALARM` 默认不授予，Redmi（16）会卡 → 改用 `USE_EXACT_ALARM`（自用侧载不受 Play 政策约束），`SCHEDULE_EXACT_ALARM` 留作回退
 - 国产 ROM 后台策略会不会杀 WorkManager（ZTE 的省电设置未知，最大不确定项）
 - 手机 tailscale 常连时 HTTP 同步的稳定性（HTTP 轮询没有 relay 那个 WSS 断连不重连的坑，但要实测）
 

@@ -35,7 +35,8 @@ app/
 
 - `./gradlew :app:assembleDebug` 能过（若环境装不上 Android SDK，说明清楚，并保证 `libs.versions.toml` / 各 `build.gradle.kts` 语法与依赖版本正确，CI 会做最终编译）
 - `./gradlew :app:lintDebug` 无 error（warning 可接受）
-- 手工 review 清单：Manifest 权限只申请 `INTERNET` + `POST_NOTIFICATIONS` + `RECEIVE_BOOT_COMPLETED` + `SCHEDULE_EXACT_ALARM`；没有 `WRITE_EXTERNAL_STORAGE`、没有后台定位类权限
+- 手工 review 清单：Manifest 权限只申请 `INTERNET` + `POST_NOTIFICATIONS` + `RECEIVE_BOOT_COMPLETED` + `USE_EXACT_ALARM` + `SCHEDULE_EXACT_ALARM`（后两个在 T-003 用）；没有 `WRITE_EXTERNAL_STORAGE`、没有后台定位类权限
+- `minSdk 31` / `targetSdk 36` / `compileSdk 36`（两台目标机已确认 Android 12 与 Android 16）
 
 ## 不许做的
 

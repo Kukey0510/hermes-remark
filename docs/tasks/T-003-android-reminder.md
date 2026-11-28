@@ -10,8 +10,8 @@
 2. `ReminderReceiver`：收到闹钟 → 查本地 Room 拿标题/正文 → 发通知 → 通知渠道 `reminders`（`IMPORTANCE_HIGH`）。
 3. `BootReceiver`：`BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` → 重排全部闹钟。
 4. 权限：
-   - Android 13+ 运行时申请 `POST_NOTIFICATIONS`（首启向导里就申请，别等第一次到期）
-   - Android 12+ 检查 `canScheduleExactAlarms()`；不可用退化为 `setAndAllowWhileIdle`，并在设置页显示一行「精准提醒未授权，点此去设置」
+   - `POST_NOTIFICATIONS` 运行时申请（两台机都是 13+，首启向导里就申请，别等第一次到期）
+   - **精准闹钟用 `USE_EXACT_ALARM`**（自用侧载，不受 Play 政策约束，装完即授权），同时声明 `SCHEDULE_EXACT_ALARM` 作为回退；`canScheduleExactAlarms()` 为 false 时退化为 `setAndAllowWhileIdle`，并在设置页给一行「去开启精准提醒」的跳转
 5. 通知点击进详情页（`PendingIntent` 带 `id`）；通知文案：标题 + 正文前 60 字。
 6. `done` 或删除后要 `cancel()` 对应闹钟（否则已完成的还会弹）。
 7. 不做通知分组/摘要、不做重复提醒（不实现「每天提醒」）。
@@ -25,5 +25,5 @@
 ## 不许做的
 
 - 不许用 WorkManager 做「定时弹提醒」（会被系统延迟；提醒必须是 `AlarmManager`）
-- 不许申请 `USE_EXACT_ALARM`（那是给日历/闹钟类应用的，我们要 `SCHEDULE_EXACT_ALARM`）
+- **允许并要求**申请 `USE_EXACT_ALARM`（自用侧载，不收 Play 政策约束）；不要只申请 `SCHEDULE_EXACT_ALARM` 就完事 —— Android 14+ 它默认不授予，Redmi 那台（Android 16）会直接卡住
 - 不许前台服务常驻

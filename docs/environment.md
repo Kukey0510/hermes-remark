@@ -22,10 +22,11 @@
 
 | 项 | 值 |
 |---|---|
-| 型号串 | `zte-a2322`（tailscale 节点名） |
+| 型号串 | `zte-a2322`（tailscale 主机名 `ZTE A2322`） |
 | tailscale IP | `<PHONE_TS_IP>`（在线） |
-| Android 版本 | **未知**（未采集）→ 按 `minSdk 26` 写，运行时判版本 |
-| 第二台 | `redmi-k60-ultra`（`<PHONE2_TS_IP>`，装同一 APK） |
+| Android 版本 | **Android 12（API 31）** — 2026-11-28 用户报 |
+| 第二台 | `redmi-k60-ultra`（`<PHONE2_TS_IP>`，主机名 `Redmi K60 Ultra`），**Android 16（API 36）**，装同一 APK |
+| 结论 | `minSdk 31` / `targetSdk 36` / `compileSdk 36`，无需低版本分支 |
 | 装机方式 | APK 放服务器，手机浏览器下载安装，需允许「未知来源」 |
 
 ## 仓库与 CI
