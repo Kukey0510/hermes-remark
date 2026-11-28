@@ -1,0 +1,22 @@
+package com.kukey.hermesremark
+
+import android.app.Application
+import com.kukey.hermesremark.alarm.AlarmScheduler
+import com.kukey.hermesremark.data.*
+import com.kukey.hermesremark.sync.*
+
+class AppContainer(app: Application) {
+    val database = AppDatabase.create(app)
+    val tokens = Tokens(app)
+    val api = RemoteApi(tokens)
+    val syncEngine = SyncEngine(database.memos(), api, tokens, AlarmScheduler())
+}
+
+class HermesRemarkApp : Application() {
+    lateinit var container: AppContainer
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        SyncScheduler.schedule(this)
+    }
+}

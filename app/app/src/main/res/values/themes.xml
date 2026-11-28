@@ -1,0 +1,1 @@
+<resources><style name="Theme.HermesRemark" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:colorAccent">#45664A</item><item name="android:windowLightStatusBar">true</item></style></resources>
