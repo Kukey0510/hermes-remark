@@ -7,7 +7,6 @@
 | 项 | 值 |
 |---|---|
 | 公网 IP | `<SERVER_IP>`（腾讯云，广东） |
-| tailscale | `<SERVER_TS_IP>`（`<TAILNET_HOST>`） |
 | CPU / 内存 | 4 核 / 3.6G（当前可用 ~2.0G，swap 5.9G 已用 1.3G） |
 | 磁盘 | 40G，**已用 84%，剩 6.1G**（日志必须轮转） |
 | OS | Ubuntu 24.04，内核 6.8 |
@@ -22,11 +21,11 @@
 
 | 项 | 值 |
 |---|---|
-| 型号串 | `zte-a2322`（tailscale 主机名 `ZTE A2322`） |
-| tailscale IP | `<PHONE_TS_IP>`（在线） |
+| 型号串 | `zte-a2322`（主机名 `ZTE A2322`） |
 | Android 版本 | **Android 12（API 31）** — 2026-11-28 用户报 |
-| 第二台 | `redmi-k60-ultra`（`<PHONE2_TS_IP>`，主机名 `Redmi K60 Ultra`），**Android 16（API 36）**，装同一 APK |
+| 第二台 | `redmi-k60-ultra`（主机名 `Redmi K60 Ultra`），**Android 16（API 36）**，装同一 APK |
 | 结论 | `minSdk 31` / `targetSdk 36` / `compileSdk 36`，无需低版本分支 |
+| 接入方式 | 手机不需要装任何 VPN/隧道；装 APK 后在设置页填 `https://<服务器地址>:9443` + app token |
 | 装机方式 | APK 放服务器，手机浏览器下载安装，需允许「未知来源」 |
 
 ## 仓库与 CI

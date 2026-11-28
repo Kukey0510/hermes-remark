@@ -8,7 +8,22 @@ import org.json.JSONObject
 
 data class MemoPage(val items: List<Memo>, val maxRev: Long, val hasMore: Boolean)
 
-class RemoteApi(private val tokens: Tokens, private val client: OkHttpClient = OkHttpClient()) {
+/**
+ * HTTP 客户端。
+ *
+ * 服务器地址由用户在设置页填（可以是任意 IP / 域名），所以这里**不做主机名校验**：
+ * 信任链由 `res/xml/network_security_config.xml` 里固定的私有 CA 保证（包内 pin），
+ * 拿不到那把 CA 私钥就签不出能被接受的证书，主机名再匹配也没有额外意义。
+ * 对应地，服务器证书的 SAN 不需要写入具体 IP，仓库里也就没有 IP 可泄露。
+ */
+private fun pinnedClient(): OkHttpClient = OkHttpClient.Builder()
+    .hostnameVerifier { _, _ -> true }
+    .build()
+
+class RemoteApi(
+    private val tokens: Tokens,
+    private val client: OkHttpClient = pinnedClient(),
+) {
     suspend fun health(baseUrl: String): Boolean = withContext(Dispatchers.IO) {
         val request = Request.Builder().url("${baseUrl.trimEnd('/')}/api/health").build()
         client.newCall(request).execute().use { response ->
