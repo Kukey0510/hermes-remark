@@ -19,6 +19,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Decode signing keystore
+        run: |
+          set -euo pipefail
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/remark.jks"
+          {
+            echo "REMARK_KEYSTORE=$RUNNER_TEMP/remark.jks"
+            echo "REMARK_KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}"
+            echo "REMARK_KEY_ALIAS=${{ secrets.KEY_ALIAS }}"
+            echo "REMARK_KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}"
+            echo "REMARK_VERSION_CODE=$((10000 + ${{ github.run_number }}))"
+          } >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
