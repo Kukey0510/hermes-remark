@@ -18,12 +18,16 @@ class AlarmScheduler(private val context: Context, private val dao: MemoDao) {
             cancel(memo.id)
             if (memo.done || memo.deletedAt != null) {
                 dao.clearReminderFired(memo.id)
+                dao.clearReminderMuted(memo.id)
                 return@forEach
             }
             val dueAt = memo.dueAt ?: return@forEach
             val fired = dao.reminderFired(memo.id)
+            val muted = dao.reminderMuted(memo.id)
+            if (muted != null && memo.updatedAt > muted.mutedAt) dao.clearReminderMuted(memo.id)
             val mayRemindAgain = fired == null || memo.updatedAt > fired.firedAt
-            if (dueAt > now && dueAt <= end && mayRemindAgain) {
+            val mayNotify = muted == null || memo.updatedAt > muted.mutedAt
+            if (dueAt > now && dueAt <= end && mayRemindAgain && mayNotify) {
                 val operation = operation(memo.id)
                 if (alarmManager.canScheduleExactAlarms()) {
                     alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, dueAt, operation)

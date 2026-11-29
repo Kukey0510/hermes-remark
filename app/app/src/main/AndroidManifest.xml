@@ -20,6 +20,7 @@
             </intent-filter>
         </activity>
         <receiver android:name=".alarm.ReminderReceiver" android:exported="false" />
+        <receiver android:name=".alarm.TodayReminderActionReceiver" android:exported="false" />
         <receiver android:name=".sync.SyncAlarmReceiver" android:exported="false" />
         <receiver android:name=".alarm.BootReceiver" android:exported="true">
             <intent-filter>

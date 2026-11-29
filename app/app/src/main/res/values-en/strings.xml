@@ -6,4 +6,6 @@
     <string name="first_run_help">Configure the server and test the connection before opening the list.</string><string name="server_address">Server address</string><string name="app_token">App token</string><string name="ca_fingerprint">Bundled CA SHA-256 fingerprint: %1$s</string>
     <string name="test_connection">Test connection</string><string name="testing">Testing…</string><string name="connection_failed">Connection failed. Check the address, certificate, and network.</string><string name="sync_interval">Incremental background sync runs hourly from 8:00 to 18:00.</string><string name="background_tip">If sync stops, allow autostart in system settings.</string><string name="last_sync_full">Last sync: %1$s</string><string name="never">Never</string>
     <string name="reminder_channel">Due reminders</string><string name="enable_exact_reminders">Enable exact reminders</string>
+    <string name="today_reminder_channel">Today’s reminders</string><string name="today_reminders_title">%1$d reminders left today</string>
+    <string name="today_reminder_summary">%1$s · %2$s</string><string name="mute_reminder">No reminder needed</string><string name="hide">Hide</string>
 </resources>

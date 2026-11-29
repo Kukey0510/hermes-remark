@@ -6,20 +6,27 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.Animatable
 import com.kukey.hermesremark.AppContainer
 import com.kukey.hermesremark.R
 import com.kukey.hermesremark.data.Memo
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun ListScreen(container: AppContainer, open: (String) -> Unit, settings: () -> Unit) {
@@ -30,6 +37,8 @@ import java.util.Date
     var offline by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<Memo?>(null) }
     var deleteError by remember { mutableStateOf(false) }
+    var openedId by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     fun refresh() { scope.launch { refreshing = true; offline = try { container.syncEngine.sync(); false } catch (_: Exception) { true }; refreshing = false } }
     Scaffold(
@@ -51,9 +60,19 @@ import java.util.Date
             }
             Text(status, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium)
             PullToRefreshBox(isRefreshing = refreshing, onRefresh = { refresh() }, modifier = Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize()) {
+                LaunchedEffect(listState.isScrollInProgress) {
+                    if (listState.isScrollInProgress) openedId = null
+                }
+                LazyColumn(Modifier.fillMaxSize(), state = listState) {
                     items(memos, key = Memo::id) { memo ->
-                        SwipeDeleteRow(memo, Modifier.animateItem(), open = { open(memo.id) }, requestDelete = { deleteTarget = memo })
+                        SwipeDeleteRow(
+                            memo,
+                            Modifier.animateItem(),
+                            expanded = openedId == memo.id,
+                            setExpanded = { expanded -> openedId = if (expanded) memo.id else null },
+                            open = { open(memo.id) },
+                            requestDelete = { deleteTarget = memo },
+                        )
                     }
                 }
             }
@@ -78,38 +97,56 @@ import java.util.Date
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun SwipeDeleteRow(memo: Memo, modifier: Modifier = Modifier, open: () -> Unit, requestDelete: () -> Unit) {
-    // 左滑越过阈值只「触发确认对话框」，不直接删除：confirmValueChange 恒返回 false，
-    // 让行回弹，delete 动作统一走 requestDelete → 二次确认 → container.deleteMemo。
-    val state = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
-        if (value == SwipeToDismissBoxValue.EndToStart) requestDelete()
-        false
-    })
-    SwipeToDismissBox(
-        modifier = modifier,
-        state = state,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true,
-        backgroundContent = {
+@Composable private fun SwipeDeleteRow(
+    memo: Memo,
+    modifier: Modifier = Modifier,
+    expanded: Boolean,
+    setExpanded: (Boolean) -> Unit,
+    open: () -> Unit,
+    requestDelete: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val widthPx = with(LocalDensity.current) { 76.dp.toPx() }
+    val offset = remember(memo.id) { Animatable(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    LaunchedEffect(expanded, widthPx, dragging) {
+        if (!dragging) offset.animateTo(if (expanded) -widthPx else 0f)
+    }
+    Box(modifier.fillMaxWidth()) {
+        // Row keeps the action area extensible: future rectangular actions can sit beside delete.
+        Row(
+            Modifier.matchParentSize().padding(vertical = 8.dp, horizontal = 12.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
             Box(
-                Modifier.fillMaxSize().padding(vertical = 8.dp, horizontal = 12.dp),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                // 块状红色条（不是圆球）：固定 72dp 宽、小圆角、不占满整行高度
-                Box(
-                    Modifier
-                        .width(72.dp)
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.error, RoundedCornerShape(10.dp))
-                        .clickable(onClick = requestDelete),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(stringResource(R.string.delete), color = Color.White)
-                }
+                Modifier
+                    .width(76.dp)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.error, RoundedCornerShape(8.dp))
+                    .clickable(onClick = requestDelete),
+                contentAlignment = Alignment.Center,
+            ) { Text(stringResource(R.string.delete), color = Color.White) }
+        }
+        Box(
+            Modifier
+                .offset { IntOffset(offset.value.roundToInt(), 0) }
+                .pointerInput(widthPx) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragging = true; setExpanded(true) },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            scope.launch { offset.snapTo((offset.value + dragAmount).coerceIn(-widthPx, 0f)) }
+                        },
+                        onDragEnd = { dragging = false; setExpanded(offset.value < -widthPx / 2f) },
+                        onDragCancel = { dragging = false; setExpanded(offset.value < -widthPx / 2f) },
+                    )
+                },
+        ) {
+            MemoRow(memo) {
+                if (expanded) setExpanded(false) else open()
             }
-        },
-    ) { MemoRow(memo, open) }
+        }
+    }
 }
 
 @Composable private fun MemoRow(memo: Memo, open: () -> Unit) {

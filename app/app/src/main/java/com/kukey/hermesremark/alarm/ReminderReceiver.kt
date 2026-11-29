@@ -29,6 +29,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 if (memo != null && memo.type == "todo" && !memo.done && memo.deletedAt == null && notify(context, id, memo.title, memo.body)) {
                     dao.markReminderFired(ReminderFired(id, System.currentTimeMillis()))
                 }
+                (context.applicationContext as HermesRemarkApp).container.todayNotification.update()
             } finally {
                 pendingResult.finish()
             }

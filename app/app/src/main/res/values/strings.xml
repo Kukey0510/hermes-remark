@@ -8,4 +8,6 @@
     <string name="ca_fingerprint">内置 CA SHA-256 指纹：%1$s</string><string name="test_connection">测试连接</string><string name="testing">测试中…</string><string name="connection_failed">连接失败，请检查地址、证书与网络。</string>
     <string name="sync_interval">每天 8:00–18:00 每个整点尝试增量同步一次。</string><string name="background_tip">若不同步，请在系统设置里允许自启动。</string><string name="last_sync_full">上次同步：%1$s</string><string name="never">从未</string>
     <string name="reminder_channel">到期提醒</string><string name="enable_exact_reminders">去开启精准提醒</string>
+    <string name="today_reminder_channel">当天提醒</string><string name="today_reminders_title">今天还有 %1$d 条提醒</string>
+    <string name="today_reminder_summary">%1$s · %2$s</string><string name="mute_reminder">不需要提醒了</string><string name="hide">隐藏</string>
 </resources>

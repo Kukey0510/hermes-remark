@@ -1,11 +1,12 @@
 package com.kukey.hermesremark.sync
 
 import com.kukey.hermesremark.alarm.AlarmScheduler
+import com.kukey.hermesremark.alarm.TodayReminderNotification
 import com.kukey.hermesremark.data.MemoDao
 import com.kukey.hermesremark.data.RemoteApi
 import com.kukey.hermesremark.data.Tokens
 
-class SyncEngine(private val dao: MemoDao, private val api: RemoteApi, private val tokens: Tokens, private val alarms: AlarmScheduler) {
+class SyncEngine(private val dao: MemoDao, private val api: RemoteApi, private val tokens: Tokens, private val alarms: AlarmScheduler, private val todayNotification: TodayReminderNotification) {
     suspend fun sync() {
         var since = dao.maxRev()
         repeat(5) {
@@ -18,6 +19,7 @@ class SyncEngine(private val dao: MemoDao, private val api: RemoteApi, private v
             if (!page.hasMore) {
                 tokens.lastSyncAt = System.currentTimeMillis()
                 alarms.reschedule()
+                todayNotification.update()
                 return
             }
         }
