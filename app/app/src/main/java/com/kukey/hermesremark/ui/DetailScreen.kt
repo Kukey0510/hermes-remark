@@ -36,7 +36,12 @@ import kotlinx.coroutines.launch
             confirm = false
             memo?.let { old -> scope.launch {
                 container.database.memos().markDeleted(old.id, System.currentTimeMillis())
-                try { container.api.delete(old.id); back() } catch (_: Exception) { container.database.memos().put(old); error = true }
+                container.alarms.cancel(old.id)
+                try { container.api.delete(old.id); back() } catch (_: Exception) {
+                    container.database.memos().put(old)
+                    container.alarms.reschedule()
+                    error = true
+                }
             } }
         }) { Text(stringResource(R.string.delete)) } })
     if (error) AlertDialog(onDismissRequest = { error = false }, confirmButton = { TextButton(onClick = { error = false }) { Text(stringResource(R.string.ok)) } }, text = { Text(stringResource(R.string.delete_failed)) })

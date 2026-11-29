@@ -1,11 +1,15 @@
 package com.kukey.hermesremark.ui
 
+import android.app.AlarmManager
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -21,6 +25,8 @@ import java.security.MessageDigest
     var testing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val canScheduleExact = context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing, topBar = { TopAppBar(title = { Text(stringResource(R.string.settings)) }) }) { padding ->
         Column(Modifier.padding(padding).padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(R.string.first_run_help), style = MaterialTheme.typography.bodyMedium)
@@ -37,6 +43,11 @@ import java.security.MessageDigest
             if (result == false) Text(stringResource(R.string.connection_failed), color = MaterialTheme.colorScheme.error)
             Text(stringResource(R.string.sync_interval))
             Text(stringResource(R.string.background_tip))
+            if (!canScheduleExact) TextButton(onClick = {
+                context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                    data = android.net.Uri.parse("package:${context.packageName}")
+                })
+            }) { Text(stringResource(R.string.enable_exact_reminders)) }
             Text(stringResource(R.string.last_sync_full, if (container.tokens.lastSyncAt == 0L) stringResource(R.string.never) else formatDate(container.tokens.lastSyncAt)))
         }
     }

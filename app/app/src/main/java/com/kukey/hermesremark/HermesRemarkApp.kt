@@ -9,7 +9,8 @@ class AppContainer(app: Application) {
     val database = AppDatabase.create(app)
     val tokens = Tokens(app)
     val api = RemoteApi(tokens)
-    val syncEngine = SyncEngine(database.memos(), api, tokens, AlarmScheduler())
+    val alarms = AlarmScheduler(app, database.memos())
+    val syncEngine = SyncEngine(database.memos(), api, tokens, alarms)
 }
 
 class HermesRemarkApp : Application() {

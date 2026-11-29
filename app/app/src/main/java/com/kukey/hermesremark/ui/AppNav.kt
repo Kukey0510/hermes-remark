@@ -1,13 +1,20 @@
 package com.kukey.hermesremark.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.kukey.hermesremark.AppContainer
 
-@Composable fun AppNav(container: AppContainer) {
+@Composable fun AppNav(container: AppContainer, requestedMemoId: String?, requestHandled: () -> Unit) {
     val nav = rememberNavController()
+    LaunchedEffect(requestedMemoId) {
+        requestedMemoId?.let {
+            nav.navigate("detail/$it") { launchSingleTop = true }
+            requestHandled()
+        }
+    }
     NavHost(nav, startDestination = if (container.tokens.configured) "list" else "settings") {
         composable("list") { ListScreen(container, { nav.navigate("detail/$it") }, { nav.navigate("settings") }) }
         composable("detail/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) {
