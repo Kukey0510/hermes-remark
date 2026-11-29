@@ -11,6 +11,20 @@ class AppContainer(app: Application) {
     val api = RemoteApi(tokens)
     val alarms = AlarmScheduler(app, database.memos())
     val syncEngine = SyncEngine(database.memos(), api, tokens, alarms)
+
+    suspend fun deleteMemo(memo: Memo): Boolean {
+        database.memos().markDeleted(memo.id, System.currentTimeMillis())
+        database.memos().clearReminderFired(memo.id)
+        alarms.cancel(memo.id)
+        return try {
+            api.delete(memo.id)
+            true
+        } catch (_: Exception) {
+            database.memos().put(memo)
+            alarms.reschedule()
+            false
+        }
+    }
 }
 
 class HermesRemarkApp : Application() {

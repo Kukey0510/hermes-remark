@@ -9,8 +9,11 @@ interface MemoDao {
     fun observeActive(type: String): Flow<List<Memo>>
     @Query("SELECT * FROM memos WHERE id = :id LIMIT 1") fun observe(id: String): Flow<Memo?>
     @Query("SELECT * FROM memos WHERE id = :id LIMIT 1") suspend fun get(id: String): Memo?
-    @Query("SELECT * FROM memos WHERE type = 'todo' AND dueAt IS NOT NULL") suspend fun reminderTodos(): List<Memo>
+    @Query("SELECT * FROM memos WHERE type = 'todo'") suspend fun reminderTodos(): List<Memo>
     @Query("SELECT COALESCE(MAX(rev), 0) FROM memos") suspend fun maxRev(): Long
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(memo: Memo)
     @Query("UPDATE memos SET deletedAt = :whenDeleted WHERE id = :id") suspend fun markDeleted(id: String, whenDeleted: Long)
+    @Query("SELECT * FROM reminder_fired WHERE memo_id = :id LIMIT 1") suspend fun reminderFired(id: String): ReminderFired?
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun markReminderFired(value: ReminderFired)
+    @Query("DELETE FROM reminder_fired WHERE memo_id = :id") suspend fun clearReminderFired(id: String)
 }

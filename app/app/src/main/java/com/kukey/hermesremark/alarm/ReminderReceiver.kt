@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import com.kukey.hermesremark.HermesRemarkApp
 import com.kukey.hermesremark.MainActivity
 import com.kukey.hermesremark.R
+import com.kukey.hermesremark.data.ReminderFired
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -23,16 +24,19 @@ class ReminderReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val memo = (context.applicationContext as HermesRemarkApp).container.database.memos().get(id)
-                if (memo != null && memo.type == "todo" && !memo.done && memo.deletedAt == null) notify(context, id, memo.title, memo.body)
+                val dao = (context.applicationContext as HermesRemarkApp).container.database.memos()
+                val memo = dao.get(id)
+                if (memo != null && memo.type == "todo" && !memo.done && memo.deletedAt == null && notify(context, id, memo.title, memo.body)) {
+                    dao.markReminderFired(ReminderFired(id, System.currentTimeMillis()))
+                }
             } finally {
                 pendingResult.finish()
             }
         }
     }
 
-    private fun notify(context: Context, id: String, title: String, body: String) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+    private fun notify(context: Context, id: String, title: String, body: String): Boolean {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, context.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_HIGH))
         val open = Intent(context, MainActivity::class.java)
@@ -51,6 +55,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentIntent(pendingOpen)
             .build()
         manager.notify(id.hashCode(), notification)
+        return true
     }
 
     companion object { const val CHANNEL_ID = "reminders" }

@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,8 @@ import java.util.Date
     val memos by container.database.memos().observeActive(type).collectAsState(initial = emptyList())
     var refreshing by remember { mutableStateOf(false) }
     var offline by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<Memo?>(null) }
+    var deleteError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun refresh() { scope.launch { refreshing = true; offline = try { container.syncEngine.sync(); false } catch (_: Exception) { true }; refreshing = false } }
     Scaffold(
@@ -46,10 +49,56 @@ import java.util.Date
             }
             Text(status, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium)
             PullToRefreshBox(isRefreshing = refreshing, onRefresh = { refresh() }, modifier = Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize()) { items(memos, key = Memo::id) { MemoRow(it) { open(it.id) } } }
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(memos, key = Memo::id) { memo ->
+                        SwipeDeleteRow(memo, Modifier.animateItem(), open = { open(memo.id) }, requestDelete = { deleteTarget = memo })
+                    }
+                }
             }
         }
     }
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(stringResource(R.string.confirm_delete_title)) },
+            text = { Text(stringResource(R.string.confirm_delete_body)) },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { TextButton(onClick = {
+                deleteTarget = null
+                scope.launch { if (!container.deleteMemo(target)) deleteError = true }
+            }) { Text(stringResource(R.string.delete)) } },
+        )
+    }
+    if (deleteError) AlertDialog(
+        onDismissRequest = { deleteError = false },
+        confirmButton = { TextButton(onClick = { deleteError = false }) { Text(stringResource(R.string.ok)) } },
+        text = { Text(stringResource(R.string.delete_failed)) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun SwipeDeleteRow(memo: Memo, modifier: Modifier = Modifier, open: () -> Unit, requestDelete: () -> Unit) {
+    // 左滑越过阈值只「触发确认对话框」，不直接删除：confirmValueChange 恒返回 false，
+    // 让行回弹，delete 动作统一走 requestDelete → 二次确认 → container.deleteMemo。
+    val state = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+        if (value == SwipeToDismissBoxValue.EndToStart) requestDelete()
+        false
+    })
+    SwipeToDismissBox(
+        modifier = modifier,
+        state = state,
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = true,
+        backgroundContent = {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+                Button(
+                    onClick = requestDelete,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.fillMaxHeight().width(96.dp),
+                ) { Text(stringResource(R.string.delete)) }
+            }
+        },
+    ) { MemoRow(memo, open) }
 }
 
 @Composable private fun MemoRow(memo: Memo, open: () -> Unit) {

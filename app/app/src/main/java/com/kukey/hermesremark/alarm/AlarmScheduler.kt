@@ -16,13 +16,19 @@ class AlarmScheduler(private val context: Context, private val dao: MemoDao) {
         val end = now + TimeUnit.DAYS.toMillis(7)
         dao.reminderTodos().forEach { memo ->
             cancel(memo.id)
+            if (memo.done || memo.deletedAt != null) {
+                dao.clearReminderFired(memo.id)
+                return@forEach
+            }
             val dueAt = memo.dueAt ?: return@forEach
-            if (!memo.done && memo.deletedAt == null && dueAt >= now - LATE_GRACE_MS && dueAt <= end) {
+            val fired = dao.reminderFired(memo.id)
+            val mayRemindAgain = fired == null || memo.updatedAt > fired.firedAt
+            if (dueAt > now && dueAt <= end && mayRemindAgain) {
                 val operation = operation(memo.id)
                 if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, maxOf(now, dueAt), operation)
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, dueAt, operation)
                 } else {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, maxOf(now, dueAt), operation)
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, dueAt, operation)
                 }
             }
         }
@@ -41,6 +47,5 @@ class AlarmScheduler(private val context: Context, private val dao: MemoDao) {
     companion object {
         const val ACTION_REMIND = "com.kukey.hermesremark.action.REMIND"
         const val EXTRA_MEMO_ID = "memo_id"
-        private val LATE_GRACE_MS = TimeUnit.MINUTES.toMillis(30)
     }
 }
