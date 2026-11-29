@@ -1,7 +1,9 @@
 package com.kukey.hermesremark.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -90,12 +92,21 @@ import java.util.Date
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
         backgroundContent = {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-                Button(
-                    onClick = requestDelete,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.fillMaxHeight().width(96.dp),
-                ) { Text(stringResource(R.string.delete)) }
+            Box(
+                Modifier.fillMaxSize().padding(vertical = 8.dp, horizontal = 12.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                // 块状红色条（不是圆球）：固定 72dp 宽、小圆角、不占满整行高度
+                Box(
+                    Modifier
+                        .width(72.dp)
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.error, RoundedCornerShape(10.dp))
+                        .clickable(onClick = requestDelete),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(R.string.delete), color = Color.White)
+                }
             }
         },
     ) { MemoRow(memo, open) }
@@ -103,7 +114,14 @@ import java.util.Date
 
 @Composable private fun MemoRow(memo: Memo, open: () -> Unit) {
     val color = if (memo.done) Color.Gray else Color.Unspecified
-    Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(16.dp)) {
+    // 必须给前景上不透明背景，否则滑删背景里的红色按钮会直接从行内容下面透出来
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .clickable(onClick = open)
+            .padding(16.dp),
+    ) {
         Text((if (memo.pinned) "★ " else "") + memo.title, color = color, style = MaterialTheme.typography.titleMedium)
         if (memo.type == "todo" && memo.dueAt != null) Text(formatDate(memo.dueAt), color = color)
         if (memo.body.isNotBlank()) Text(memo.body.lineSequence().first(), maxLines = 1, color = color)
