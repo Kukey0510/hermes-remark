@@ -17,6 +17,7 @@ interface MemoDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun markReminderFired(value: ReminderFired)
     @Query("DELETE FROM reminder_fired WHERE memo_id = :id") suspend fun clearReminderFired(id: String)
     @Query("SELECT * FROM reminder_muted WHERE memo_id = :id LIMIT 1") suspend fun reminderMuted(id: String): ReminderMuted?
+    @Query("SELECT * FROM reminder_muted") suspend fun mutedReminders(): List<ReminderMuted>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun muteReminder(value: ReminderMuted)
     @Query("DELETE FROM reminder_muted WHERE memo_id = :id") suspend fun clearReminderMuted(id: String)
 }

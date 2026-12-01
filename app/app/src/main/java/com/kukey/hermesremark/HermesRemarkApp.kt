@@ -15,20 +15,22 @@ class AppContainer(app: Application) {
     val syncEngine = SyncEngine(database.memos(), api, tokens, alarms, todayNotification)
 
     suspend fun deleteMemo(memo: Memo): Boolean {
+        val muted = database.memos().reminderMuted(memo.id)
         database.memos().markDeleted(memo.id, System.currentTimeMillis())
         database.memos().clearReminderFired(memo.id)
         database.memos().clearReminderMuted(memo.id)
         alarms.cancel(memo.id)
-        return try {
+        todayNotification.update()
+        try {
             api.delete(memo.id)
-            todayNotification.update()
-            true
         } catch (_: Exception) {
+            muted?.let { database.memos().muteReminder(it) }
             database.memos().put(memo)
             alarms.reschedule()
             todayNotification.update()
-            false
+            return false
         }
+        return true
     }
 }
 

@@ -69,9 +69,15 @@ import kotlin.math.roundToInt
                             memo,
                             Modifier.animateItem(),
                             expanded = openedId == memo.id,
-                            setExpanded = { expanded -> openedId = if (expanded) memo.id else null },
+                            setExpanded = { expanded ->
+                                if (expanded) openedId = memo.id
+                                else if (openedId == memo.id) openedId = null
+                            },
                             open = { open(memo.id) },
-                            requestDelete = { deleteTarget = memo },
+                            requestDelete = {
+                                openedId = null
+                                deleteTarget = memo
+                            },
                         )
                     }
                 }
@@ -105,17 +111,22 @@ import kotlin.math.roundToInt
     open: () -> Unit,
     requestDelete: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val widthPx = with(LocalDensity.current) { 76.dp.toPx() }
     val offset = remember(memo.id) { Animatable(0f) }
     var dragging by remember { mutableStateOf(false) }
+    var dragOffset by remember { mutableStateOf<Float?>(null) }
+    val updateExpanded by rememberUpdatedState(setExpanded)
     LaunchedEffect(expanded, widthPx, dragging) {
-        if (!dragging) offset.animateTo(if (expanded) -widthPx else 0f)
+        if (!dragging) {
+            dragOffset?.let { offset.snapTo(it) }
+            dragOffset = null
+            offset.animateTo(if (expanded) -widthPx else 0f)
+        }
     }
     Box(modifier.fillMaxWidth()) {
         // Row keeps the action area extensible: future rectangular actions can sit beside delete.
         Row(
-            Modifier.matchParentSize().padding(vertical = 8.dp, horizontal = 12.dp),
+            Modifier.matchParentSize().padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.End,
         ) {
             Box(
@@ -129,16 +140,26 @@ import kotlin.math.roundToInt
         }
         Box(
             Modifier
-                .offset { IntOffset(offset.value.roundToInt(), 0) }
+                .offset { IntOffset((dragOffset ?: offset.value).roundToInt(), 0) }
                 .pointerInput(widthPx) {
                     detectHorizontalDragGestures(
-                        onDragStart = { dragging = true; setExpanded(true) },
+                        onDragStart = {
+                            dragOffset = dragOffset ?: offset.value
+                            dragging = true
+                            updateExpanded(true)
+                        },
                         onHorizontalDrag = { change, dragAmount ->
                             change.consume()
-                            scope.launch { offset.snapTo((offset.value + dragAmount).coerceIn(-widthPx, 0f)) }
+                            dragOffset = ((dragOffset ?: offset.value) + dragAmount).coerceIn(-widthPx, 0f)
                         },
-                        onDragEnd = { dragging = false; setExpanded(offset.value < -widthPx / 2f) },
-                        onDragCancel = { dragging = false; setExpanded(offset.value < -widthPx / 2f) },
+                        onDragEnd = {
+                            updateExpanded((dragOffset ?: offset.value) < -widthPx / 2f)
+                            dragging = false
+                        },
+                        onDragCancel = {
+                            updateExpanded(false)
+                            dragging = false
+                        },
                     )
                 },
         ) {

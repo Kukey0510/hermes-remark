@@ -10,6 +10,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.kukey.hermesremark.alarm.AlarmScheduler
 import com.kukey.hermesremark.sync.SyncScheduler
 import com.kukey.hermesremark.ui.AppNav
@@ -17,7 +19,9 @@ import com.kukey.hermesremark.ui.HermesTheme
 
 class MainActivity : ComponentActivity() {
     private val requestedMemoId = mutableStateOf<String?>(null)
-    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) refreshTodayNotification()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,6 +32,17 @@ class MainActivity : ComponentActivity() {
         val container = (application as HermesRemarkApp).container
         if (container.tokens.configured) SyncScheduler.syncNow(this)
         setContent { HermesTheme { AppNav(container, requestedMemoId.value) { requestedMemoId.value = null } } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        refreshTodayNotification()
+    }
+
+    private fun refreshTodayNotification() {
+        lifecycleScope.launch {
+            (application as HermesRemarkApp).container.todayNotification.update()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

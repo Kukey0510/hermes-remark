@@ -19,7 +19,7 @@ class SyncEngine(private val dao: MemoDao, private val api: RemoteApi, private v
             if (!page.hasMore) {
                 tokens.lastSyncAt = System.currentTimeMillis()
                 alarms.reschedule()
-                todayNotification.update()
+                todayNotification.refreshAfterSync()
                 return
             }
         }

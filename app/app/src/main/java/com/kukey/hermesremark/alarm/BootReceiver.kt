@@ -15,8 +15,13 @@ class BootReceiver : BroadcastReceiver() {
         SyncScheduler.schedule(context)
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            try { (context.applicationContext as HermesRemarkApp).container.alarms.reschedule() }
-            finally { pendingResult.finish() }
+            try {
+                val container = (context.applicationContext as HermesRemarkApp).container
+                container.alarms.reschedule()
+                container.todayNotification.update()
+            } finally {
+                pendingResult.finish()
+            }
         }
     }
 }

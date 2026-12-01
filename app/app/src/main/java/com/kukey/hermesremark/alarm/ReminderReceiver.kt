@@ -24,12 +24,12 @@ class ReminderReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val dao = (context.applicationContext as HermesRemarkApp).container.database.memos()
-                val memo = dao.get(id)
-                if (memo != null && memo.type == "todo" && !memo.done && memo.deletedAt == null && notify(context, id, memo.title, memo.body)) {
-                    dao.markReminderFired(ReminderFired(id, System.currentTimeMillis()))
+                val container = (context.applicationContext as HermesRemarkApp).container
+                container.todayNotification.onReminderDue(id) { memo ->
+                    if (notify(context, id, memo.title, memo.body)) {
+                        container.database.memos().markReminderFired(ReminderFired(id, System.currentTimeMillis()))
+                    }
                 }
-                (context.applicationContext as HermesRemarkApp).container.todayNotification.update()
             } finally {
                 pendingResult.finish()
             }

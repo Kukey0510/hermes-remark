@@ -62,3 +62,20 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.work.runtime)
 }
+
+// Run the dependency-free JVM checks as part of the usual debug unit-test entry point.
+val reminderBoundaryChecks by tasks.registering(JavaExec::class) {
+    dependsOn("compileDebugUnitTestKotlin", "compileDebugUnitTestJavaWithJavac")
+    classpath = files(providers.provider {
+        tasks.named<Test>("testDebugUnitTest").get().classpath
+    })
+    mainClass.set("com.kukey.hermesremark.alarm.ReminderBoundaryChecks")
+}
+
+tasks.withType<Test>().configureEach {
+    if (name == "testDebugUnitTest") {
+        dependsOn(reminderBoundaryChecks)
+        include("**/*.class")
+        exclude("**/ReminderBoundaryChecks*.class")
+    }
+}
